@@ -1,0 +1,57 @@
+NetFix Pro - Roadmap
+
+Stage 1 - MVP
+- Dari Flutter Android UI, LAN TCP port discovery, MikroTik RouterOS API-SSL basics.
+
+Stage 2 - MikroTik L2/DHCP tools (implemented in source)
+- ARP table, DHCP leases, DHCP Alert configuration and activation.
+
+Stage 3 - Switch visibility via SNMP (implemented in source; requires device testing)
+- SNMP v1/v2c read-only GETNEXT walker.
+- IF-MIB interface name, operational status and reported speed.
+- Bridge MIB forwarding database MAC address and bridge-port records.
+- No SNMPv3 yet; no vendor-specific MIBs yet; no automatic MAC-to-physical-port mapping for all vendors.
+
+Stage 4 - Vendor adapters
+- TP-Link Omada/managed switch adapters, UniFi/UISP, Mimosa model-specific management, Tenda model-specific support.
+- AP inventory, bulk SSID/configuration with preview and confirmation.
+
+Stage 5 - Advanced diagnostics
+- Duplicate-IP correlation across router ARP and switch MAC tables.
+- Rogue DHCP evidence and reporting; native Android packet capture feasibility assessment.
+- Ethernet/OTG diagnostics, traffic counters, topology and exportable reports.
+
+Build status
+- Flutter/Dart SDK is not installed in the authoring environment, so this source has not been compiled or tested on Android here.
+- SNMP support must be validated against each switch model/firmware before production use.
+
+
+STAGE 4 - Subscriber session control (implemented in source)
+- Show active PPP/PPPoE sessions and MikroTik Hotspot sessions.
+- Disconnect individual sessions through RouterOS active-session remove commands.
+- Explicitly-confirmed bulk disconnect for PPP, Hotspot, or both.
+- Scope is RouterOS subscriber sessions only; generic Wi-Fi AP client deauthentication remains vendor/model-specific and is not claimed here.
+
+
+STAGE 5 IMPLEMENTED IN SOURCE
+- Save router host/user/password in Android secure storage.
+- One-tap Deauthentication reconnects to RouterOS API-SSL automatically without requiring a Winbox/WebFig login.
+- Refresh active PPP and Hotspot sessions before confirmation and disconnect selected sessions.
+- Requires phone-to-router API-SSL reachability and suitable RouterOS permissions; not an offline operation and not guaranteed after Android force-stops the app.
+
+STAGE 6 — TP-Link independent AP inventory
+Implemented in source:
+- Multi-device inventory for EAP225-Outdoor, TL-WA901ND, Archer C5.
+- Per-device credentials in Android secure storage.
+- Multi-select, TCP management-port reachability checks, launch individual web panels.
+- Bulk disconnect UI with safe capability guard; does NOT pretend to deauthenticate clients without a verified model/firmware API.
+Next required for actual bulk client disconnect:
+- Capture hardware revision and firmware version for each AP family.
+- Confirm official/available local management API and client kick semantics for each firmware.
+- Add model-specific authenticated adapters and lab-test on each revision; do not infer support from an open web port.
+
+Stage 7 additions (source-level, not yet device-tested):
+- RouterOS DHCP Server control: per-server enable/disable with explicit confirmation and refreshed state.
+- DHCP Server list includes interface, pool, lease time, disabled/invalid status.
+- SNMP interface page reads ifOperStatus, ifSpeed and ifHighSpeed for negotiated interface rates where the TP-Link device exposes standard IF-MIB.
+- DHCP Snooping remains device-specific: RouterOS DHCP Alert is rogue-server monitoring, not IEEE/managed-switch DHCP Snooping. Do not label it as Snooping or claim it blocks rogue DHCP. Exact TP-Link router/switch model and hardware revision are required before enabling/configuring vendor-specific snooping.
