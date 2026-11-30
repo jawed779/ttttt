@@ -1,0 +1,92 @@
+name: Build APK + EXE
+
+# اجرای دستی: Actions ← Build APK + EXE ← Run workflow
+# انتشار خودکار: با ساخت تگ مثل v0.3.0 فایل‌ها به Releases هم اضافه می‌شوند.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project
+        run: flutter create --platforms=android --org com.netfix --project-name netfix_pro .
+
+      - name: Apply NetFix manifest
+        run: cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+      - run: flutter pub get
+
+      - name: Static analysis (informational)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk netfix-pro.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: netfix-pro-apk
+          path: netfix-pro.apk
+
+  windows:
+    name: Windows EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter config --enable-windows-desktop
+      - run: flutter create --platforms=windows --org com.netfix --project-name netfix_pro .
+      - run: flutter pub get
+      - run: flutter build windows --release
+
+      # فایل exe به تنهایی اجرا نمی‌شود؛ به DLLها و پوشه data نیاز دارد، پس همه zip می‌شوند.
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath netfix-pro-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: netfix-pro-windows
+          path: netfix-pro-windows.zip
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [apk, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/netfix-pro.apk
+            dist/netfix-pro-windows.zip
